@@ -1,30 +1,20 @@
-import { Show, UserButton } from '@clerk/tanstack-react-start'
 import { type ReactNode } from 'react'
 
-import { Kbd } from '@/components/ui/kbd'
 import { Pane } from '@/components/ui/pane'
-import { SyncMark } from '@/features/prompt-library/components/sync-mark'
+import { KindMark } from '@/features/prompt-library/components/kind-mark'
+import { PROMPT_KIND_DEFINITIONS, PROMPT_KINDS } from '@/features/prompt-library/model/prompt-kinds'
 import { isSameProject } from '@/features/prompt-library/model/prompt-projects'
 import { type PromptLibraryFacets } from '@/features/prompt-library/selectors/prompt-library-selectors'
-import {
-  type PromptLibraryFilter,
-  type PromptSyncMode,
-  type PromptSyncStatus,
-} from '@/features/prompt-library/types'
-import { SITE_GITHUB_URL } from '@/lib/site-config'
-import { useColorScheme } from '@/lib/theme'
+import { type PromptLibraryFilter } from '@/features/prompt-library/types'
 import { cn } from '@/lib/utils'
 
 type LibraryPaneProps = {
   facets: PromptLibraryFacets
   filter: PromptLibraryFilter
-  syncMode: PromptSyncMode
-  syncStatus: PromptSyncStatus
   active: boolean
   className?: string
   /** Changes some parts of the filter; the rest stay. */
   onFilterChange: (patch: Partial<PromptLibraryFilter>) => void
-  onCapture: () => void
   onOpenFinder: () => void
   onOpenCommandLine: () => void
   onOpenHelp: () => void
@@ -47,17 +37,13 @@ export function Wordmark({ className }: { className?: string }) {
 export function LibraryPane({
   facets,
   filter,
-  syncMode,
-  syncStatus,
   active,
   className,
   onFilterChange,
-  onCapture,
   onOpenFinder,
   onOpenCommandLine,
   onOpenHelp,
 }: LibraryPaneProps) {
-  const colorScheme = useColorScheme()
   const tags = facets.here.tags.slice(0, MAX_TAGS)
 
   return (
@@ -68,20 +54,20 @@ export function LibraryPane({
         data-pane-focus
       >
         <TreeHeading>projects/</TreeHeading>
-        <TreeRow
+        <FilterRow
           active={filter.project === null}
           count={facets.total}
           label="everything"
-          last={facets.projects.length === 0}
+          lead={<Branch last={facets.projects.length === 0} />}
           onClick={() => onFilterChange({ project: null, tag: null })}
         />
         {facets.projects.map((project, index) => (
-          <TreeRow
+          <FilterRow
             active={filter.project !== null && isSameProject(filter.project, project.label)}
             count={project.count}
             key={project.key}
             label={`${project.label}/`}
-            last={index === facets.projects.length - 1}
+            lead={<Branch last={index === facets.projects.length - 1} />}
             onClick={() => onFilterChange({ project: project.label, tag: null })}
           />
         ))}
@@ -95,12 +81,12 @@ export function LibraryPane({
               const selected = filter.tag === tag.key
 
               return (
-                <TreeRow
+                <FilterRow
                   active={selected}
                   count={tag.count}
                   key={tag.key}
                   label={`#${tag.label}`}
-                  last={index === tags.length - 1}
+                  lead={<Branch last={index === tags.length - 1} />}
                   onClick={() => onFilterChange({ tag: selected ? null : tag.key })}
                   pressed={selected}
                 />
@@ -110,109 +96,61 @@ export function LibraryPane({
         ) : null}
       </nav>
 
-      <div className="border-t border-line py-1.5 text-fg-dim">
-        <div className="flex">
+      {/* Fixed under the tree, so a long list of Projects never scrolls it away. */}
+      <fieldset className="min-w-0 shrink-0 border-t border-line">
+        <legend className="sr-only">Kinds and pinned</legend>
+        <div className="py-1.5 max-md:grid max-md:py-0 min-[360px]:max-md:grid-cols-2">
+          {PROMPT_KINDS.map((kind) => {
+            const selected = filter.kind === kind
+
+            return (
+              <FilterRow
+                active={selected}
+                count={facets.here.kinds[kind]}
+                key={kind}
+                label={PROMPT_KIND_DEFINITIONS[kind].plural.toLowerCase()}
+                lead={<KindMark className="mr-[1ch]" kind={kind} label={false} />}
+                onClick={() => onFilterChange({ kind: selected ? null : kind })}
+                pressed={selected}
+              />
+            )
+          })}
+          <FilterRow
+            active={filter.pinned}
+            count={facets.here.pinned}
+            label="pinned"
+            lead={
+              <span
+                aria-hidden="true"
+                className="mr-[1ch] w-[2ch] shrink-0 text-center text-yellow"
+              >
+                ★
+              </span>
+            }
+            onClick={() => onFilterChange({ pinned: !filter.pinned })}
+            pressed={filter.pinned}
+          />
+        </div>
+      </fieldset>
+
+      {/* With a keyboard these are keys, hinted in the message row. Touch needs buttons. */}
+      <div className="flex border-t border-line px-[1ch] text-fg-dim md:hidden">
+        {[
+          { label: 'find', onClick: onOpenFinder },
+          { label: 'command', onClick: onOpenCommandLine },
+          { label: 'manual', onClick: onOpenHelp },
+        ].map((launcher) => (
           <button
-            className="flex h-7 min-w-0 flex-1 items-center gap-[1ch] px-[2ch] text-left font-semibold text-accent transition-colors hover:bg-bg-hover max-md:h-11"
-            onClick={onCapture}
+            className="h-11 px-[1ch] transition-colors hover:bg-bg-hover hover:text-fg"
+            key={launcher.label}
+            onClick={launcher.onClick}
             type="button"
           >
-            <span aria-hidden="true">+</span>
-            <span className="flex-1">capture</span>
-            <Kbd className="font-normal max-md:hidden">c</Kbd>
+            {launcher.label}
           </button>
-          {/* With a keyboard these are keys, hinted in the message row. Touch needs buttons. */}
-          {[
-            { label: 'find', onClick: onOpenFinder },
-            { label: 'command', onClick: onOpenCommandLine },
-            { label: 'manual', onClick: onOpenHelp },
-          ].map((launcher) => (
-            <button
-              className="h-11 px-[1ch] transition-colors last:mr-[1ch] hover:bg-bg-hover hover:text-fg md:hidden"
-              key={launcher.label}
-              onClick={launcher.onClick}
-              type="button"
-            >
-              {launcher.label}
-            </button>
-          ))}
-        </div>
-        {/* Side by side where a phone has the width; the narrowest ones stack them. */}
-        <div className="max-md:flex max-md:flex-wrap">
-          <FooterRow className="max-md:grow" label="sync">
-            <SyncMark className="mr-[1ch]" mode={syncMode} status={syncStatus} />
-            <span className={cn(syncStatus === 'error' && 'text-red')}>
-              {syncStatus === 'error'
-                ? 'error'
-                : syncStatus === 'loading'
-                  ? 'mounting…'
-                  : syncMode === 'remote'
-                    ? 'cloud'
-                    : 'local'}
-            </span>
-          </FooterRow>
-          <FooterRow className="max-md:grow" label="docs">
-            <span className="flex gap-[1ch]">
-              <a className="link" href="/about">
-                about
-              </a>
-              <a className="link" href="/guides">
-                guides
-              </a>
-            </span>
-          </FooterRow>
-        </div>
-        <FooterRow label="scheme">
-          <button
-            className="-mx-[1ch] flex min-w-0 gap-[1ch] truncate px-[1ch] text-left transition-colors hover:bg-bg-hover hover:text-fg max-md:h-11 max-md:items-center"
-            onClick={colorScheme.cycle}
-            title="Cycle colorscheme (or :colorscheme <name>)"
-            type="button"
-          >
-            {colorScheme.scheme}
-            {colorScheme.preference === 'system' ? (
-              <span className="text-fg-faint">auto</span>
-            ) : null}
-          </button>
-        </FooterRow>
-        {/* A phone has the width for both on one row, and none of the height to spare. */}
-        <div className="max-md:flex">
-          <FooterRow className="max-md:flex-1" label="account">
-            <Show when="signed-out">
-              <a className="link" href="/sign-in">
-                login
-              </a>
-            </Show>
-            <Show when="signed-in">
-              <UserButton appearance={{ elements: { userButtonAvatarBox: 'size-5 rounded-sm' } }} />
-            </Show>
-          </FooterRow>
-          <FooterRow className="max-md:flex-1" label="source">
-            <a className="link" href={SITE_GITHUB_URL} rel="noreferrer" target="_blank">
-              github <span aria-hidden="true">↗</span>
-            </a>
-          </FooterRow>
-        </div>
+        ))}
       </div>
     </Pane>
-  )
-}
-
-/** One line of the footer: what it is, then its value. */
-function FooterRow({
-  label,
-  className,
-  children,
-}: {
-  label: string
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <p className={cn('flex h-6 items-center px-[2ch] max-md:h-11', className)}>
-      <span className="w-[8ch] shrink-0 text-fg-faint">{label}</span>
-      <span className="flex min-w-0 items-center whitespace-nowrap">{children}</span>
-    </p>
   )
 }
 
@@ -220,17 +158,18 @@ function TreeHeading({ children }: { children: ReactNode }) {
   return <p className="mt-4 mb-1 px-[2ch] text-meta text-fg-faint first:mt-0">{children}</p>
 }
 
-type TreeRowProps = {
+type FilterRowProps = {
   active: boolean
   count: number
   label: string
-  last: boolean
+  /** What sits before the label: a tree branch, or a kind's glyph. */
+  lead: ReactNode
   onClick: () => void
-  /** Set for toggles (tags); rows that move you (Projects) leave it out. */
+  /** Set for toggles (tags, kinds, pinned); rows that move you (Projects) leave it out. */
   pressed?: boolean
 }
 
-function TreeRow({ active, count, label, last, onClick, pressed }: TreeRowProps) {
+function FilterRow({ active, count, label, lead, onClick, pressed }: FilterRowProps) {
   return (
     <button
       aria-current={pressed === undefined && active ? 'page' : undefined}
@@ -244,16 +183,22 @@ function TreeRow({ active, count, label, last, onClick, pressed }: TreeRowProps)
       onClick={onClick}
       type="button"
     >
-      {/* The branch is drawn, not typed, so it stays unbroken at any row height. */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          'relative mr-[1ch] w-[2ch] shrink-0 self-stretch before:absolute before:top-0 before:left-[0.5ch] before:w-px before:bg-line-strong after:absolute after:top-1/2 after:left-[0.5ch] after:h-px after:w-[1.5ch] after:bg-line-strong',
-          last ? 'before:h-1/2' : 'before:h-full',
-        )}
-      />
+      {lead}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <span className="pl-[1ch] font-normal text-fg-faint tabular-nums">{count}</span>
     </button>
+  )
+}
+
+/** The branch is drawn, not typed, so it stays unbroken at any row height. */
+function Branch({ last }: { last: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'relative mr-[1ch] w-[2ch] shrink-0 self-stretch before:absolute before:top-0 before:left-[0.5ch] before:w-px before:bg-line-strong after:absolute after:top-1/2 after:left-[0.5ch] after:h-px after:w-[1.5ch] after:bg-line-strong',
+        last ? 'before:h-1/2' : 'before:h-full',
+      )}
+    />
   )
 }

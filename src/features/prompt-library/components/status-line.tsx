@@ -1,13 +1,6 @@
 import { KindMark } from '@/features/prompt-library/components/kind-mark'
-import { listPath } from '@/features/prompt-library/components/prompt-list'
 import { promptPath } from '@/features/prompt-library/components/prompt-reader'
-import { SyncMark } from '@/features/prompt-library/components/sync-mark'
-import {
-  type PromptLibraryFilter,
-  type PromptRecord,
-  type PromptSyncMode,
-  type PromptSyncStatus,
-} from '@/features/prompt-library/types'
+import { type PromptRecord } from '@/features/prompt-library/types'
 import { cn } from '@/lib/utils'
 
 export type ScreenMode = 'NORMAL' | 'INSERT' | 'CAPTURE' | 'FIND' | 'COMMAND' | 'HELP'
@@ -23,33 +16,18 @@ const MODE_CLASS: Record<ScreenMode, string> = {
 
 type StatusLineProps = {
   mode: ScreenMode
-  filter: PromptLibraryFilter
-  query: string
   prompt: PromptRecord | null
   isDirty: boolean
   position: number
   total: number
   blanks: { filled: number; total: number }
-  syncMode: PromptSyncMode
-  syncStatus: PromptSyncStatus
 }
 
 /**
- * The editor's status line: mode, where you are, what you're looking at, and
- * whether it's safe. Purely informational — every part has a key elsewhere.
+ * The editor's status line: the mode, the open entry, its blanks, and where
+ * it sits in the list. Purely informational — every part has a key elsewhere.
  */
-export function StatusLine({
-  mode,
-  filter,
-  query,
-  prompt,
-  isDirty,
-  position,
-  total,
-  blanks,
-  syncMode,
-  syncStatus,
-}: StatusLineProps) {
+export function StatusLine({ mode, prompt, isDirty, position, total, blanks }: StatusLineProps) {
   return (
     <footer
       aria-label="Status line"
@@ -57,10 +35,6 @@ export function StatusLine({
     >
       <span className={cn('shrink-0 px-[1.5ch] font-extrabold tracking-wide', MODE_CLASS[mode])}>
         {mode}
-      </span>
-      <span className="hidden shrink-0 items-center bg-bg-hover px-[1.5ch] text-fg-dim sm:flex">
-        {listPath(filter)}
-        {query ? <span className="text-fg">/{query}</span> : null}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-[0.5ch] px-[1ch] text-fg-dim">
         {prompt ? (
@@ -84,10 +58,6 @@ export function StatusLine({
           {blanks.filled}/{blanks.total} blanks
         </span>
       ) : null}
-      <span className="hidden shrink-0 items-center gap-[1ch] px-[1ch] text-fg-dim md:flex">
-        <SyncMark mode={syncMode} status={syncStatus} />
-        {syncStatus === 'error' ? 'sync error' : syncMode === 'remote' ? 'cloud' : 'local'}
-      </span>
       <span className="shrink-0 bg-bg-hover px-[1.5ch] text-fg tabular-nums">
         {position}/{total}
       </span>

@@ -31,7 +31,7 @@ Every entry lives in a **project** and can carry **notes** (why it works, what g
 
 <table>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/projects.jpg" alt="The render-md project with the sequences toggle on: the path reads ~/.promptrc/render-md/sequences, the projects tree is on the left and kind toggles with counts sit above the list" /></td>
+    <td colspan="2"><img src="docs/screenshots/projects.jpg" alt="The render-md project with the sequences toggle on: the path reads ~/.promptrc/render-md/sequences, the projects tree is on the left with the kinds and their counts under it" /></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><sub>Projects first: <kbd>:cd render-md</kbd>, then <kbd>:sequences</kbd> — they stack</sub></td>
@@ -86,7 +86,7 @@ Every entry lives in a **project** and can carry **notes** (why it works, what g
 | Find anything                  | <kbd>⌘</kbd> <kbd>K</kbd>                                        |
 | Focus a pane                   | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>                           |
 | Go to a project                | `:cd <project>` (<kbd>⇥</kbd> completes), `:cd ~` for everything |
-| Narrow to a kind · ★           | `:sequences` … · `:pinned`, or the toggles above the list        |
+| Narrow to a kind · ★           | `:sequences` … · `:pinned`, or the rows under the projects tree  |
 | Grep the list                  | <kbd>/</kbd>                                                     |
 | Next · previous                | <kbd>j</kbd> · <kbd>k</kbd> (or arrows in the list)              |
 | Yank (with filled blanks)      | <kbd>y</kbd> or <kbd>⌘</kbd> <kbd>C</kbd>                        |

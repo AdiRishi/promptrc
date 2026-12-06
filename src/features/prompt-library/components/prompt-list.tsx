@@ -1,7 +1,9 @@
+import { type ReactNode } from 'react'
+
 import { Bracketed, Choice, ChoiceGroup } from '@/components/ui/choice'
 import { Pane } from '@/components/ui/pane'
 import { KindMark } from '@/features/prompt-library/components/kind-mark'
-import { PROMPT_KIND_DEFINITIONS, PROMPT_KINDS } from '@/features/prompt-library/model/prompt-kinds'
+import { PROMPT_KIND_DEFINITIONS } from '@/features/prompt-library/model/prompt-kinds'
 import { summarizePromptRuns } from '@/features/prompt-library/model/prompt-runs'
 import { splitSequenceSteps } from '@/features/prompt-library/model/prompt-sequences'
 import {
@@ -11,7 +13,6 @@ import {
 } from '@/features/prompt-library/rendering/prompt-library-formatting'
 import {
   type PromptLibraryEmptyReason,
-  type PromptLibraryFacets,
   describePromptLibraryFilter,
 } from '@/features/prompt-library/selectors/prompt-library-selectors'
 import {
@@ -33,8 +34,6 @@ type PromptListProps = {
   catalogNumbers: Map<string, number>
   activePromptId: string | null
   filter: PromptLibraryFilter
-  /** Counts inside the current Project, for the kind and ★ toggles. */
-  counts: PromptLibraryFacets['here']
   sort: PromptLibrarySort
   query: string
   emptyReason: PromptLibraryEmptyReason | null
@@ -54,7 +53,7 @@ type PromptListProps = {
  * The heading for the list, written as the path you'd `ls`: the Project, then
  * whatever narrows it — `~/.promptrc/render-md/sequences/★/#review`.
  */
-export const listPath = (filter: PromptLibraryFilter) => {
+const listPath = (filter: PromptLibraryFilter) => {
   return [
     '~/.promptrc',
     filter.project,
@@ -72,7 +71,6 @@ export function PromptList({
   catalogNumbers,
   activePromptId,
   filter,
-  counts,
   sort,
   query,
   emptyReason,
@@ -88,6 +86,7 @@ export function PromptList({
   onCapture,
 }: PromptListProps) {
   const heading = describePromptLibraryFilter(filter)
+  const isGrepping = query.trim() !== ''
 
   return (
     <Pane
@@ -99,18 +98,20 @@ export function PromptList({
           <button className="text-accent md:hidden" onClick={onCapture} type="button">
             + capture
           </button>
-          <span className="max-md:hidden">
-            {query.trim() ? `${prompts.length}/${totalCount}` : prompts.length}
-          </span>
+          {isGrepping ? (
+            <span className="max-md:hidden">
+              {prompts.length}/{totalCount}
+            </span>
+          ) : null}
         </>
       }
+      asideClassName={isGrepping ? undefined : 'md:hidden'}
       className={cn('h-full', className)}
       index={2}
       title={<span id="prompt-list-heading">{listPath(filter)}</span>}
     >
       <div className="px-[2ch] pt-4">
-        <FilterToggles counts={counts} filter={filter} onFilterChange={onFilterChange} />
-        <label className="mt-2 flex h-8 items-center gap-[1ch] border border-line bg-bg-sunken px-[1ch] transition-colors focus-within:border-accent max-md:h-11">
+        <label className="flex h-8 items-center gap-[1ch] border border-line bg-bg-sunken px-[1ch] transition-colors focus-within:border-accent max-md:h-11">
           <span aria-hidden="true" className="text-fg-faint">
             /
           </span>
@@ -144,26 +145,29 @@ export function PromptList({
           ) : null}
         </label>
 
-        <div className="mt-2 flex items-center text-meta text-fg-faint max-md:mt-0">
-          <span className="mr-[1ch]">sort</span>
-          <ChoiceGroup className="flex items-center" label="Sort entries">
-            {SORT_OPTIONS.map((option) => (
-              <Choice
-                checked={sort === option.value}
-                className={cn(
-                  'inline-flex items-center transition-colors max-md:h-11',
-                  sort === option.value ? 'text-fg' : 'hover:text-fg',
-                )}
-                key={option.value}
-                label={`Sort by ${option.label}`}
-                name="prompt-sort"
-                onSelect={onSortChange}
-                value={option.value}
-              >
-                <Bracketed active={sort === option.value}>{option.label}</Bracketed>
-              </Choice>
-            ))}
-          </ChoiceGroup>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-[2ch] text-meta text-fg-faint max-md:mt-0">
+          <div className="flex items-center">
+            <span className="mr-[1ch]">sort</span>
+            <ChoiceGroup className="flex items-center" label="Sort entries">
+              {SORT_OPTIONS.map((option) => (
+                <Choice
+                  checked={sort === option.value}
+                  className={cn(
+                    'inline-flex items-center transition-colors max-md:h-11',
+                    sort === option.value ? 'text-fg' : 'hover:text-fg',
+                  )}
+                  key={option.value}
+                  label={`Sort by ${option.label}`}
+                  name="prompt-sort"
+                  onSelect={onSortChange}
+                  value={option.value}
+                >
+                  <Bracketed active={sort === option.value}>{option.label}</Bracketed>
+                </Choice>
+              ))}
+            </ChoiceGroup>
+          </div>
+          <Narrowing filter={filter} onFilterChange={onFilterChange} />
         </div>
       </div>
 
@@ -394,88 +398,79 @@ function ListEmptyState({
   )
 }
 
-const toggleClass = (active: boolean, empty: boolean) =>
-  cn(
-    'inline-flex h-6 items-center tabular-nums transition-colors max-md:h-11',
-    active
-      ? 'font-semibold text-fg'
-      : empty
-        ? 'text-fg-faint hover:text-fg'
-        : 'text-fg-dim hover:text-fg',
-  )
-
 /**
- * Kind and ★ narrow the current Project; they stack with it rather than
- * replace it. Pressing the active toggle again lets it go.
+ * What narrows the current Project, with a way to let each part go. The library
+ * pane sets these. Its kinds and ★ are always on screen from `lg` up, so they
+ * show here only below that, where the pane is closed. Its tags can scroll
+ * away, so a tag shows here at every width.
  */
-function FilterToggles({
+function Narrowing({
   filter,
-  counts,
   onFilterChange,
 }: {
   filter: PromptLibraryFilter
-  counts: PromptLibraryFacets['here']
   onFilterChange: (patch: Partial<PromptLibraryFilter>) => void
 }) {
-  return (
-    <div
-      aria-label="Narrow the list"
-      className="-mx-[1ch] flex flex-wrap items-center text-meta"
-      role="toolbar"
-    >
-      <button
-        aria-pressed={filter.kind === null}
-        className={toggleClass(filter.kind === null, false)}
-        onClick={() => onFilterChange({ kind: null })}
-        type="button"
-      >
-        <Bracketed active={filter.kind === null}>
-          all <span className="ml-[1ch] font-normal text-fg-faint">{counts.total}</span>
-        </Bracketed>
-      </button>
-      {PROMPT_KINDS.map((kind) => {
-        const active = filter.kind === kind
+  if (!filter.kind && !filter.pinned && !filter.tag) {
+    return null
+  }
 
-        return (
-          <button
-            aria-label={`${PROMPT_KIND_DEFINITIONS[kind].plural} (${counts.kinds[kind]})`}
-            aria-pressed={active}
-            className={toggleClass(active, counts.kinds[kind] === 0)}
-            key={kind}
-            onClick={() => onFilterChange({ kind: active ? null : kind })}
-            title={PROMPT_KIND_DEFINITIONS[kind].plural}
-            type="button"
-          >
-            <Bracketed active={active}>
-              <KindMark className="w-[1ch]" kind={kind} label={false} />
-              <span className="ml-[1ch] font-normal text-fg-faint">{counts.kinds[kind]}</span>
-            </Bracketed>
-          </button>
-        )
-      })}
-      <button
-        aria-label={`Pinned (${counts.pinned})`}
-        aria-pressed={filter.pinned}
-        className={toggleClass(filter.pinned, counts.pinned === 0)}
-        onClick={() => onFilterChange({ pinned: !filter.pinned })}
-        type="button"
-      >
-        <Bracketed active={filter.pinned}>
-          <span className="text-yellow">★</span>
-          <span className="ml-[1ch] font-normal text-fg-faint">{counts.pinned}</span>
-        </Bracketed>
-      </button>
-      {filter.tag ? (
-        <button
-          aria-label={`Stop filtering by #${filter.tag}`}
-          className="ml-auto inline-flex h-6 items-center gap-[1ch] px-[1ch] text-fg transition-colors hover:text-accent max-md:h-11"
-          onClick={() => onFilterChange({ tag: null })}
-          type="button"
+  return (
+    <div className="flex flex-wrap items-center gap-x-[2ch] text-fg">
+      {filter.kind ? (
+        <NarrowingPart
+          className="lg:hidden"
+          name={PROMPT_KIND_DEFINITIONS[filter.kind].plural.toLowerCase()}
+          onClear={() => onFilterChange({ kind: null })}
         >
+          <KindMark className="w-[1ch]" kind={filter.kind} label={false} />
+          {PROMPT_KIND_DEFINITIONS[filter.kind].plural.toLowerCase()}
+        </NarrowingPart>
+      ) : null}
+      {filter.pinned ? (
+        <NarrowingPart
+          className="lg:hidden"
+          name="pinned"
+          onClear={() => onFilterChange({ pinned: false })}
+        >
+          <span className="text-yellow">★</span>
+          pinned
+        </NarrowingPart>
+      ) : null}
+      {filter.tag ? (
+        <NarrowingPart name={`#${filter.tag}`} onClear={() => onFilterChange({ tag: null })}>
           #{filter.tag}
-          <span aria-hidden="true">✕</span>
-        </button>
+        </NarrowingPart>
       ) : null}
     </div>
+  )
+}
+
+function NarrowingPart({
+  name,
+  className,
+  onClear,
+  children,
+}: {
+  name: string
+  className?: string
+  onClear: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      aria-label={`Stop filtering by ${name}`}
+      className={cn(
+        'inline-flex h-6 items-center gap-[1ch] transition-colors hover:text-accent max-md:h-11',
+        className,
+      )}
+      onClick={onClear}
+      type="button"
+    >
+      {children}
+      <span aria-hidden="true" className="text-fg-faint">
+        ✕
+      </span>
+    </button>
   )
 }
