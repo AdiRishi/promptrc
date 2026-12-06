@@ -42,8 +42,14 @@ export function TabLine({
   return (
     <header className="flex h-8 shrink-0 items-stretch gap-[2ch] max-md:h-11 max-md:gap-[1ch]">
       {/* The narrowest phones have room for the tabs and the account, and the page's heading
-          still names the app. */}
-      <Wordmark className="self-center max-[360px]:hidden max-sm:[&>.cursor-block]:hidden" />
+          still names the app. A failed save adds its mark to the account, so the wordmark
+          gives way a little sooner. */}
+      <Wordmark
+        className={cn(
+          'self-center max-sm:[&>.cursor-block]:hidden',
+          syncStatus === 'error' ? 'max-[370px]:hidden' : 'max-[360px]:hidden',
+        )}
+      />
       <nav aria-label="Panes" className="flex items-stretch lg:hidden">
         <ol className="flex items-stretch">
           {PANE_TABS.map(({ pane, label, className }) => {
@@ -107,8 +113,11 @@ function Account(sync: SyncProps) {
   return (
     <div className="flex items-center gap-[1ch] whitespace-nowrap">
       <Show when="signed-out">
-        {/* A phone has room for the link alone, and the link says enough. */}
-        <SyncState className="max-md:hidden" {...sync} />
+        {/* A phone has room for the link alone, and the link says enough unless saving failed. */}
+        <SyncState
+          className={sync.syncStatus === 'error' ? undefined : 'max-md:hidden'}
+          {...sync}
+        />
         <span aria-hidden="true" className="text-fg-faint max-md:hidden">
           ·
         </span>
