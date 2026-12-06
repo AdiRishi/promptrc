@@ -43,7 +43,7 @@ export function TabLine({
     <header className="flex h-8 shrink-0 items-stretch gap-[2ch] max-md:h-11 max-md:gap-[1ch]">
       {/* The narrowest phones have room for the tabs and the account, and the page's heading
           still names the app. */}
-      <Wordmark className="self-center max-[359px]:hidden max-sm:[&>.cursor-block]:hidden" />
+      <Wordmark className="self-center max-[360px]:hidden max-sm:[&>.cursor-block]:hidden" />
       <nav aria-label="Panes" className="flex items-stretch lg:hidden">
         <ol className="flex items-stretch">
           {PANE_TABS.map(({ pane, label, className }) => {
@@ -80,13 +80,15 @@ export function TabLine({
 
       <div className="ml-auto flex items-center gap-[3ch]">
         <button
-          className="flex h-7 items-center gap-[1ch] px-[1ch] text-meta text-fg-faint transition-colors hover:bg-bg-hover hover:text-fg max-md:hidden"
+          className="group flex h-7 items-center gap-[1ch] px-[1ch] text-meta text-fg-faint transition-colors hover:bg-bg-hover hover:text-fg max-md:hidden"
           onClick={colorScheme.cycle}
           title="Cycle colorscheme (or :colorscheme <name>)"
           type="button"
         >
           scheme
-          <span className="text-fg-dim">{colorScheme.scheme}</span>
+          <span className="text-fg-dim underline decoration-line-strong underline-offset-4 transition-colors group-hover:text-fg">
+            {colorScheme.scheme}
+          </span>
           {colorScheme.preference === 'system' ? 'auto' : null}
         </button>
         <Account syncMode={syncMode} syncStatus={syncStatus} />
@@ -111,7 +113,7 @@ function Account(sync: SyncProps) {
           ·
         </span>
         <a className="link max-md:flex max-md:h-11 max-md:items-center" href="/sign-in">
-          sign in<span className="max-md:hidden"> to sync</span>
+          sign in<span className="max-md:sr-only"> to sync</span>
         </a>
       </Show>
       <Show when="signed-in">
