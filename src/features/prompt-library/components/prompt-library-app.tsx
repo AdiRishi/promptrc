@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/tanstack-react-start'
-import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 
 import { UNSAVED_CHANGES_MESSAGE } from '@/features/prompt-library/commands/prompt-library-command-executor'
 import { runPromptLibraryCommand } from '@/features/prompt-library/commands/prompt-library-command-router'
@@ -17,7 +17,7 @@ import {
 import { CommandLine } from '@/features/prompt-library/components/command-line'
 import { type FinderAction, Finder } from '@/features/prompt-library/components/finder'
 import { FirstSignInCopyDialog } from '@/features/prompt-library/components/first-sign-in-copy-dialog'
-import { LibraryPane, Wordmark } from '@/features/prompt-library/components/library-pane'
+import { LibraryPane } from '@/features/prompt-library/components/library-pane'
 import { Manual } from '@/features/prompt-library/components/manual'
 import {
   type PromptImagePasteRequest,
@@ -37,6 +37,7 @@ import {
 } from '@/features/prompt-library/components/prompt-reader'
 import { QuickCaptureDialog } from '@/features/prompt-library/components/quick-capture-dialog'
 import { type ScreenMode, StatusLine } from '@/features/prompt-library/components/status-line'
+import { type PaneId, TabLine } from '@/features/prompt-library/components/tab-line'
 import { usePromptLibraryCommands } from '@/features/prompt-library/hooks/use-prompt-library-commands'
 import { usePromptLibraryHotkeys } from '@/features/prompt-library/hooks/use-prompt-library-hotkeys'
 import { usePromptVariableValues } from '@/features/prompt-library/hooks/use-prompt-variable-values'
@@ -80,11 +81,6 @@ export function PromptLibraryApp() {
     </PromptLibraryProvider>
   )
 }
-
-/** 1 library · 2 list · 3 entry. Narrow screens show one pane at a time. */
-type PaneId = 1 | 2 | 3
-
-const PANE_LABELS: Record<PaneId, string> = { 1: 'library', 2: 'list', 3: 'entry' }
 
 const FINDER_COMMAND_IDS = [
   'capture',
@@ -876,7 +872,13 @@ function PromptLibraryScreen() {
     <div className="relative z-10 flex h-dvh flex-col overflow-hidden px-2 sm:px-3">
       <h1 className="sr-only">{SITE_APP_HEADING}</h1>
 
-      <TabLine activePane={activePane} onFocusPane={focusPane} />
+      <TabLine
+        activePane={activePane}
+        onCapture={openCapture}
+        onFocusPane={focusPane}
+        syncMode={syncMode}
+        syncStatus={syncStatus}
+      />
 
       <div className="relative grid min-h-0 flex-1 gap-x-3 pt-3 pb-2 md:grid-cols-[minmax(34ch,40ch)_minmax(0,1fr)] lg:grid-cols-[26ch_38ch_minmax(0,1fr)] xl:grid-cols-[28ch_46ch_minmax(0,1fr)] min-[105rem]:grid-cols-[32ch_60ch_minmax(0,1fr)]">
         {/* Library: a column on wide screens, a tab on phones, and in between a drawer that
@@ -905,13 +907,10 @@ function PromptLibraryScreen() {
             className="flex-1"
             facets={visibleState.facets}
             filter={filter}
-            onCapture={openCapture}
             onFilterChange={changeFilter}
             onOpenCommandLine={openCommandLine}
             onOpenFinder={() => openFinder()}
             onOpenHelp={() => setIsHelpOpen(true)}
-            syncMode={syncMode}
-            syncStatus={syncStatus}
           />
         </div>
 
@@ -925,7 +924,6 @@ function PromptLibraryScreen() {
             filter={filter}
             isLoading={isLoading}
             onCapture={openCapture}
-            counts={visibleState.facets.here}
             onClearFilter={() =>
               filter.kind || filter.pinned || filter.tag
                 ? changeFilter({ kind: null, pinned: false, tag: null })
@@ -1014,14 +1012,10 @@ function PromptLibraryScreen() {
               .length,
             total: blankVariables.length,
           }}
-          filter={filter}
           isDirty={isEditing}
           mode={mode}
           position={position}
           prompt={composer.mode === 'new' ? null : activePrompt}
-          query={query}
-          syncMode={syncMode}
-          syncStatus={syncStatus}
           total={visibleState.orderedPromptIds.length}
         />
         <div className="max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:bg-bg max-md:[&:not(:has([data-echo],input))]:hidden">
@@ -1079,57 +1073,6 @@ function PromptLibraryScreen() {
       <Manual onOpenChange={setIsHelpOpen} open={isHelpOpen} />
       <FirstSignInCopyDialog />
     </div>
-  )
-}
-
-const subscribeToMinute = (callback: () => void) => {
-  const interval = window.setInterval(callback, 15_000)
-
-  return () => window.clearInterval(interval)
-}
-
-const readClock = () =>
-  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-
-/** A tmux-style window list: the brand, the panes as windows, and a clock. */
-function TabLine({
-  activePane,
-  onFocusPane,
-}: {
-  activePane: PaneId
-  onFocusPane: (pane: PaneId) => void
-}) {
-  const clock = useSyncExternalStore(subscribeToMinute, readClock, () => '')
-
-  return (
-    <nav aria-label="Panes" className="flex h-8 shrink-0 items-stretch gap-[2ch] max-md:h-11">
-      <Wordmark className="self-center" />
-      <ol className="flex items-stretch">
-        {([1, 2, 3] as const).map((pane) => {
-          const active = activePane === pane
-
-          return (
-            <li className="flex" key={pane}>
-              <button
-                aria-current={active ? 'true' : undefined}
-                className={cn(
-                  'px-[1ch] -outline-offset-2 transition-colors',
-                  active ? 'bg-bg-sel text-fg' : 'text-fg-faint hover:bg-bg-hover hover:text-fg',
-                )}
-                onClick={() => onFocusPane(pane)}
-                type="button"
-              >
-                <span className={active ? 'text-accent' : undefined}>{pane}</span>:
-                {PANE_LABELS[pane]}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-      <span className="ml-auto self-center text-meta text-fg-faint tabular-nums max-sm:hidden">
-        {clock}
-      </span>
-    </nav>
   )
 }
 

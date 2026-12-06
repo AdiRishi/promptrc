@@ -61,9 +61,6 @@ function CaptureShell({
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState(defaultCategory)
   const [tagsInput, setTagsInput] = useState(defaultTags)
-  const [now] = useState(() =>
-    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
-  )
   const derivedTitle = deriveTitleFromBody(body)
 
   const submit = () => {
@@ -90,7 +87,6 @@ function CaptureShell({
       }}
     >
       <DialogTitle className="pane-title text-meta font-normal text-fg-dim">capture</DialogTitle>
-      <span className="pane-title-right">{now}</span>
       <DialogDescription className="sr-only">
         Capture a prompt, fragment, sequence or benchmark. Press Command or Control with Enter to
         keep it.
