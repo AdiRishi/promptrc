@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
       tanstackStart(),
       // React Compiler via the native (Rust) oxc port — memoization is automatic,
       // so components don't need hand-written useMemo/useCallback.
-      viteReact({ compiler: { logDiagnostics: mode !== 'production' } }),
+      viteReact({ compiler: { reportDiagnostics: mode !== 'production' } }),
       sitemapPlugin({
         baseUrl: siteUrl,
         verbose: mode !== 'production',
