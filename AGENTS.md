@@ -104,8 +104,8 @@ Tests should mirror the feature folders under `tests/features/<feature>/`. Use t
 
 ## Version pins worth knowing
 
-- `nitro` is pinned to `3.0.260610-beta`. In `3.0.260903-beta` the workerd dev runner inlines CommonJS dependencies (React) and `pnpm dev` fails with `module is not defined`. `3.0.261103-rc` runs `pnpm dev`, but its build rejects the trailing commas in `wrangler.jsonc`: it reads the file with confbox's `parseJSONC` without `allowTrailingComma`.
-- `miniflare@^4` is a direct dev dependency because Wrangler and `@cloudflare/vitest-plugin` now ship miniflare 5 (alpha), while Nitro's `env-runner` needs v4.
+- Keep `nitro` on `3.0.260610-beta`. With `3.0.261211-rc`, the production build passes but `pnpm dev` returns HTTP 500 on `/` because React reports an invalid hook call in `ClerkProvider`. When testing a new release, request a page after Vite reports ready.
+- Keep `miniflare@^4` as a direct dev dependency for Nitro's dev runner. With Miniflare 5 the runner fails to start and requests return HTTP 503. Wrangler and `@cloudflare/vitest-plugin` use their own copy of Miniflare 5.
 - `vite.config.ts` marks `cloudflare:workers` external for the dependency optimizer too; otherwise the dependency scan aborts on the dynamic import.
 
 ## Deployment
