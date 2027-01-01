@@ -104,8 +104,7 @@ Tests should mirror the feature folders under `tests/features/<feature>/`. Use t
 
 ## Version pins worth knowing
 
-- Keep `nitro` on `3.0.260610-beta`. With `3.0.261211-rc`, the production build passes but `pnpm dev` returns HTTP 500 on `/` because React reports an invalid hook call in `ClerkProvider`. When testing a new release, request a page after Vite reports ready.
-- Keep `miniflare@^4` as a direct dev dependency for Nitro's dev runner. With Miniflare 5 the runner fails to start and requests return HTTP 503. Wrangler and `@cloudflare/vitest-plugin` use their own copy of Miniflare 5.
+- Keep `nitro` on `3.0.260610-beta`. With `3.0.26123000`, the production build passes but `pnpm dev` returns HTTP 500 on every page because React reports an invalid hook call in `ClerkProvider`. Its dev runner (`env-runner` 0.3.15) gives workerd two copies of React: one for the `file:` URL that Vite imports, one for the path that `react-dom` requires. Turning on `optimizeDeps` for the `ssr` environment gets past that, but pages fail or hang whenever Vite discovers a dependency mid-request. The newer runner also loads `miniflare` from the project, so it needs a direct dev dependency; the pinned beta doesn't. When testing a new release, start from an empty `node_modules/.vite` and request several pages at once.
 - `vite.config.ts` marks `cloudflare:workers` external for the dependency optimizer too; otherwise the dependency scan aborts on the dynamic import.
 
 ## Deployment
